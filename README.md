@@ -1,33 +1,27 @@
 # Reefmaw Leviathan
 
-Reefmaw is an original 65-block-long aquatic boss for Minecraft Java 1.20.1 and Forge. Version 0.2 adds swimming, animated body parts, and a ranged fight.
+Reefmaw is an original 65-block-long aquatic boss for Minecraft Java 1.20.1 and Forge. Version 0.4 adds persistent coastal encounters, a stronger swimming wave, forward-only mouth shots, and a localized storm when damaged.
 
 ## Run the mod in IntelliJ
 
 Open the folder containing `build.gradle`, select JDK 17 as the Gradle JVM, reload the project, and run the Gradle task `runClient`. On Windows you can also run `.\gradlew.bat runClient` from the project root.
 
-## Fight Reefmaw
+## Find and fight Reefmaw
 
-1. Create a test world with commands enabled. Use Easy, Normal, or Hard difficulty.
-2. In Creative, stand near the surface of a deep ocean and summon Reefmaw 45 blocks to your east:
-
-   ```mcfunction
-   /summon reefmaw:reefmaw ~45 ~ ~
-   ```
-
-3. Switch to Survival to activate its player targeting. Reefmaw ignores Creative and Spectator players, other mobs, and teammates. It looks for eligible players within 100 blocks of its mouth. Watch for its roar and opening jaw before the shot.
-4. The water ball is 5.5 blocks across and deals 6 damage (3 hearts before defensive reductions). It bursts on solid terrain or on a player hit. The splash deals no area damage.
-5. Reefmaw has 40 health (20 hearts). The head and body share one health pool. A player kill drops one netherite ingot and 50 XP with normal mob loot rules. Use the boss bar to see its remaining health.
-
-Reefmaw patrols water, rises toward the surface, and dives toward a submerged target. The head, jaw, dorsal fins, paddling limbs and tail animate. Spawn it manually while developing the encounter.
+- Explore an Overworld beach in a non-Peaceful world. The first suitable loaded coast in a 10,000 × 10,000-block region gets one natural Reefmaw offshore. The region is remembered in the world save, and defeating it does not create another natural spawn there. Manual summons remain available.
+- For a repeatable test, stand over open ocean and summon it at water level with `/summon reefmaw:reefmaw ~45 ~ ~`. Use a wide ocean so the head and tail have room to turn.
+- Watch from Creative to see the underwater patrol, surface passes, and tail sweep. Reefmaw stays offshore during water movement. A forced land summon will still travel back to water.
+- Switch to Survival to trigger the encounter. At distances up to 50 blocks from its mouth, it turns its head and body into firing position. Get behind its head to see it interrupt the shot and turn first. Solid cover still blocks a shot. The water ball deals 6 base damage.
+- Try an empty hand, then a sword. Sword hits reduce its 40 HP (20 hearts) and trigger a short local burst of sea spray, thunder, and visual lightning. A player kill pays 30 XP points using vanilla orb splitting and drops one netherite ingot.
 
 ## Build the TLauncher mod JAR
 
-Run the Gradle tasks `build renameJar`. Install `build/libs/reefmaw-0.2.0.jar` in the matching Forge 1.20.1 profile's `mods` folder. Use the same version on client and server in multiplayer.
+Run the Gradle tasks `build renameJar`. Install `build/libs/reefmaw-0.4.0.jar` in the matching Forge 1.20.1 profile's `mods` folder. Use the same mod version on the client and server.
 
 ## Where to edit
 
 - `ReefmawEntity.java` handles swimming, player targeting, and the attack windup.
+- `ReefmawCoasts.java` persists regional spawns, and `ReefmawStorm.java` handles local encounter effects.
 - `WaterBallEntity.java` handles the moving projectile, collision, and damage.
 - `ReefmawPart.java` sends damage from each body hitbox to the parent creature.
 - `ReefmawMesh.java` poses the exported parts on the client.
@@ -39,4 +33,4 @@ The editable Blockbench model can be exported again using Python 3 from the proj
 python tools/export_mesh.py path/to/reefmaw-leviathan.bbmodel
 ```
 
-The converter expects the original Modded Entity group names, a single root group, cuboids, and one embedded PNG. The resulting rigged mesh and texture are already included.
+The converter expects the original Modded Entity group names, a single root group, cuboids, and one embedded PNG. The two poses, matching collision boxes, and the texture are already exported and included.

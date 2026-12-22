@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.reefmaw.ReefmawEntity;
 import dev.reefmaw.ReefmawMod;
+import dev.reefmaw.ReefmawMotion;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 
 public final class ReefmawRenderer extends EntityRenderer<ReefmawEntity> {
     private static final ResourceLocation TEXTURE =
@@ -35,12 +35,11 @@ public final class ReefmawRenderer extends EntityRenderer<ReefmawEntity> {
     public void render(ReefmawEntity entity, float yaw, float partialTick, PoseStack stack,
                        MultiBufferSource buffers, int packedLight) {
         stack.pushPose();
-        float time = entity.tickCount + partialTick;
-        stack.mulPose(Axis.YP.rotationDegrees(-yaw));
-        stack.translate(0.0, Mth.sin(time * 0.07F) * 0.22F, 0.0);
+        float time = ReefmawMotion.time(entity.level().getGameTime(), partialTick);
+        stack.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
         VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         int light = LightTexture.pack(Math.max(4, LightTexture.block(packedLight)), LightTexture.sky(packedLight));
-        MESH.render(vertices, stack, light, OverlayTexture.NO_OVERLAY, time, entity.jawOpening(partialTick));
+        MESH.render(vertices, stack, light, OverlayTexture.NO_OVERLAY, time, entity.jawOpening(partialTick), entity.groundBlend(partialTick), entity.headTurn(partialTick));
         stack.popPose();
         super.render(entity, yaw, partialTick, stack, buffers, packedLight);
     }
