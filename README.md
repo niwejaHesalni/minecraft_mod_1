@@ -1,26 +1,42 @@
 # Reefmaw Leviathan
 
-A Forge 1.20.1 source project for a summonable, stationary version of the giant sea serpent. The original 65-block-long editable character was exported to a textured mesh included in the project.
+Reefmaw is an original 65-block-long aquatic boss for Minecraft Java 1.20.1 and Forge. Version 0.2 adds swimming, animated body parts, and a ranged fight.
 
-## First launch on Windows
+## Run the mod in IntelliJ
 
-1. Install a 64-bit JDK 17. Check that PowerShell reports version 17 with `java -version`.
-2. Extract the project. Open PowerShell in the directory that contains `gradlew.bat`.
-3. Run `.\gradlew.bat runClient`. The first launch downloads the development dependencies.
-4. Open a Creative test world with commands enabled. Choose open ocean and summon the creature at the waterline in front of you:
+Open the folder containing `build.gradle`, select JDK 17 as the Gradle JVM, reload the project, and run the Gradle task `runClient`. On Windows you can also run `.\gradlew.bat runClient` from the project root.
+
+## Fight Reefmaw
+
+1. Create a test world with commands enabled. Use Easy, Normal, or Hard difficulty.
+2. In Creative, stand near the surface of a deep ocean and summon Reefmaw 45 blocks to your east:
 
    ```mcfunction
-   /summon reefmaw:reefmaw ~ ~ ~30
+   /summon reefmaw:reefmaw ~45 ~ ~
    ```
 
-   Look toward positive Z to see it. The summon position is the center of the creature at its intended waterline. Remove test instances with `/kill @e[type=reefmaw:reefmaw]`.
+3. Switch to Survival to activate its player targeting. Reefmaw ignores Creative and Spectator players, other mobs, and teammates. It looks for eligible players within 100 blocks of its mouth. Watch for its roar and opening jaw before the shot.
+4. The water ball is 5.5 blocks across and deals 6 damage (3 hearts before defensive reductions). It bursts on solid terrain or on a player hit. The splash deals no area damage.
+5. Reefmaw has 40 health (20 hearts). The head and body share one health pool. A player kill drops one netherite ingot and 50 XP with normal mob loot rules. Use the boss bar to see its remaining health.
 
-## Build the mod JAR
+Reefmaw patrols water, rises toward the surface, and dives toward a submerged target. The head, jaw, dorsal fins, paddling limbs and tail animate. Spawn it manually while developing the encounter.
 
-Run `.\gradlew.bat build renameJar` and use `build/libs/reefmaw-0.1.0.jar`. Install that JAR in the `mods` folder of a Forge 1.20.1 profile, which needs the mod on the client and any server hosting it.
+## Build the TLauncher mod JAR
 
-## Update the geometry
+Run the Gradle tasks `build renameJar`. Install `build/libs/reefmaw-0.2.0.jar` in the matching Forge 1.20.1 profile's `mods` folder. Use the same version on client and server in multiplayer.
 
-The project includes a pre-exported mesh and texture. To use a revised Blockbench file, run `python tools/export_mesh.py path/to/reefmaw-leviathan.bbmodel` from the project root. The converter expects the same Modded Entity format, one root group, cuboids, and one embedded PNG texture.
+## Where to edit
 
-The preview entity has a small summon anchor and no gameplay AI. Swimming, attack animations, and multipart combat hitboxes are future work.
+- `ReefmawEntity.java` handles swimming, player targeting, and the attack windup.
+- `WaterBallEntity.java` handles the moving projectile, collision, and damage.
+- `ReefmawPart.java` sends damage from each body hitbox to the parent creature.
+- `ReefmawMesh.java` poses the exported parts on the client.
+- `src/main/resources/data/reefmaw/loot_tables/entities/reefmaw.json` defines the item drop.
+
+The editable Blockbench model can be exported again using Python 3 from the project root:
+
+```powershell
+python tools/export_mesh.py path/to/reefmaw-leviathan.bbmodel
+```
+
+The converter expects the original Modded Entity group names, a single root group, cuboids, and one embedded PNG. The resulting rigged mesh and texture are already included.

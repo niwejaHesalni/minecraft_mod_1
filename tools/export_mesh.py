@@ -15,7 +15,7 @@ FACES = {
     'up': (7, 6, 2, 3),
     'down': (0, 1, 5, 4),
 }
-MAGIC = b'RFM1'
+MAGIC = b'RFM2'
 
 
 def rotate_about(point, pivot, degrees):
@@ -54,22 +54,46 @@ def export(model, assets):
     origin = groups[roots[0]['uuid']]['origin']
     width = model['resolution']['width']
     height = model['resolution']['height']
-    vertices = []
+    # A channel carries the baked geometry and the world-space pivot for one animated part.
+    channels = [(0, -1, (0, 0, 0), [])]
 
-    def walk(node, parents):
+    def transform(point, parents):
+        for pose in parents:
+            point = rotate_about(point, pose.get('origin', (0,0,0)),
+                                 pose.get('rotation', (0,0,0)))
+        return tuple((value - anchor) / 16 for value, anchor in zip(point, origin))
+
+    def animation(name):
+        if name == 'head':
+            return 1
+        if name == 'lower_jaw':
+            return 2
+        if name.startswith('swimming_fin_'):
+            return 3 if name.endswith('_-1') else 4
+        if name.startswith('dorsal_sail_'):
+            return 5
+        if name.startswith('tail_') and name.rsplit('_', 1)[1].isdigit():
+            return 6
+        if name == 'tail_fluke':
+            return 6
+        return 0
+
+    def walk(node, parents, current):
         if isinstance(node, dict):
+            group = groups[node['uuid']]
+            kind = animation(group['name'])
+            if kind:
+                index = len(channels)
+                channels.append((kind, current, transform(group['origin'], parents), []))
+                current = index
             for child in node['children']:
-                walk(child, [groups[node['uuid']], *parents])
+                walk(child, [group, *parents], current)
             return
         cube = elements[node]
         if cube.get('type') != 'cube':
             raise ValueError(f"Unexpected geometry type for {cube['name']}")
-        points = []
-        for point in corners(cube):
-            for transform in [cube, *parents]:
-                point = rotate_about(point, transform.get('origin', (0,0,0)),
-                                     transform.get('rotation', (0,0,0)))
-            points.append(tuple((value - anchor) / 16 for value, anchor in zip(point, origin)))
+        points = [transform(point, [cube, *parents]) for point in corners(cube)]
+        vertices = channels[current][3]
 
         for face, indices in FACES.items():
             quad = [points[index] for index in indices]
@@ -80,21 +104,23 @@ def export(model, assets):
                 vertices.append((*point, u / width, v / height, *direction))
 
     for root in roots:
-        walk(root, [])
+        walk(root, [], 0)
     mesh = assets / 'mesh' / 'leviathan.bin'
     skin = assets / 'textures' / 'entity' / 'reefmaw.png'
     mesh.parent.mkdir(parents=True, exist_ok=True)
     skin.parent.mkdir(parents=True, exist_ok=True)
     with mesh.open('wb') as destination:
         destination.write(MAGIC)
-        destination.write(struct.pack('>I', len(vertices)))
-        for vertex in vertices:
-            destination.write(struct.pack('>8f', *vertex))
+        destination.write(struct.pack('>I', len(channels)))
+        for kind, parent, pivot, vertices in channels:
+            destination.write(struct.pack('>ii3fI', kind, parent, *pivot, len(vertices)))
+            for vertex in vertices:
+                destination.write(struct.pack('>8f', *vertex))
     header, png = model['textures'][0]['source'].split(',', 1)
     if header != 'data:image/png;base64':
         raise ValueError('Expected an embedded PNG texture')
     skin.write_bytes(base64.b64decode(png, validate=True))
-    print(f'Exported {len(vertices) // 4} textured quads')
+    print(f'Exported {sum(len(part[3]) for part in channels) // 4} textured quads across {len(channels)} parts')
 
 
 if __name__ == '__main__':

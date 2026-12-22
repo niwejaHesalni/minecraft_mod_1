@@ -14,5 +14,6 @@ public final class ReefmawClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ReefmawMod.REEFMAW.get(), ReefmawRenderer::new);
+        event.registerEntityRenderer(ReefmawMod.WATER_BALL.get(), WaterBallRenderer::new);
     }
 }
